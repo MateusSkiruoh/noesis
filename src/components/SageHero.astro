@@ -1,0 +1,135 @@
+<section id="hero-stage" class="hero-stage">
+  <!-- Retículo arquitetônico ultrafino -->
+  <div class="reticle-wrap" aria-hidden="true">
+    <svg class="reticle-svg" viewBox="0 0 120 120" fill="none">
+      <defs>
+        <radialGradient id="sphere-gradient" cx="30%" cy="28%" r="72%">
+          <stop offset="0" stop-color="var(--text)" />
+          <stop offset="0.45" stop-color="var(--accent)" />
+          <stop offset="1" stop-color="var(--accent)" stop-opacity="0.45" />
+        </radialGradient>
+      </defs>
+      <g class="ring-outer" opacity="0.35">
+        <circle cx="60" cy="60" r="55" stroke="currentColor" stroke-width="0.6" stroke-dasharray="12 8 2 8" />
+      </g>
+      <g class="ring-mid" opacity="0.55">
+        <circle cx="60" cy="60" r="41" stroke="currentColor" stroke-width="0.65" stroke-dasharray="26 14" />
+        <line x1="60" y1="15" x2="60" y2="21" stroke="currentColor" stroke-width="0.65" />
+        <line x1="60" y1="99" x2="60" y2="105" stroke="currentColor" stroke-width="0.65" />
+        <line x1="15" y1="60" x2="21" y2="60" stroke="currentColor" stroke-width="0.65" />
+        <line x1="99" y1="60" x2="105" y2="60" stroke="currentColor" stroke-width="0.65" />
+      </g>
+      <g class="ring-inner" opacity="0.72">
+        <circle cx="60" cy="60" r="25" stroke="currentColor" stroke-width="0.6" stroke-dasharray="3 6" />
+      </g>
+      <g class="orbital-sphere sphere-outer">
+        <circle cx="60" cy="5" r="5" fill="currentColor" opacity="0.14" />
+        <circle cx="60" cy="5" r="2.8" fill="url(#sphere-gradient)" />
+        <circle cx="59.2" cy="4.2" r="0.7" fill="var(--text)" opacity="0.85" />
+      </g>
+      <g class="orbital-sphere sphere-mid">
+        <circle cx="60" cy="19" r="4.2" fill="currentColor" opacity="0.13" />
+        <circle cx="60" cy="19" r="2.3" fill="url(#sphere-gradient)" />
+        <circle cx="59.3" cy="18.3" r="0.55" fill="var(--text)" opacity="0.85" />
+      </g>
+      <g class="orbital-sphere sphere-inner">
+        <circle cx="60" cy="35" r="3.6" fill="currentColor" opacity="0.12" />
+        <circle cx="60" cy="35" r="1.9" fill="url(#sphere-gradient)" />
+        <circle cx="59.4" cy="34.4" r="0.45" fill="var(--text)" opacity="0.85" />
+      </g>
+      <g class="ring-core">
+        <circle cx="60" cy="60" r="7" stroke="currentColor" stroke-width="0.75" opacity="0.75" />
+        <circle cx="60" cy="60" r="2" fill="currentColor" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Declaração aberta (sem caixa pesada) -->
+  <div class="sage-statement">
+    <div class="sage-kicker-row">
+      <span>CADERNO PESSOAL</span>
+    </div>
+
+    <h1 class="sage-title">
+      <span id="sage-typed">Um lugar para pensar melhor.</span><span id="sage-cursor" class="cursor is-done" aria-hidden="true"></span>
+    </h1>
+
+    <p class="sage-sub">
+      Anotações de <strong>estudo</strong>, <strong>tecnologia</strong> e <strong>ideias</strong> em construção.
+    </p>
+  </div>
+
+  <div class="hero-footer-bar">
+    <a href="#registros" class="hero-scroll-cue">
+      <span>↓</span>
+      <span>Explorar registros</span>
+    </a>
+    <span class="hero-sep" aria-hidden="true"></span>
+    <button id="replay-intro" class="replay-text-btn mono" type="button">
+      Rever apresentação
+    </button>
+  </div>
+</section>
+
+<script>
+  function initHero() {
+    const hero = document.getElementById('hero-stage');
+    const typedEl = document.getElementById('sage-typed');
+    const cursorEl = document.getElementById('sage-cursor');
+    const replayBtn = document.getElementById('replay-intro');
+    if (!hero || !typedEl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          hero.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(hero);
+
+    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+
+    const fullText = 'Um lugar para pensar melhor.';
+    let timer: number | undefined;
+
+    const runTypewriter = () => {
+      clearTimeout(timer);
+      const reduced = document.documentElement.dataset.motion === 'paused';
+
+      if (reduced) {
+        typedEl.textContent = fullText;
+        cursorEl?.classList.add('is-done');
+        return;
+      }
+
+      cursorEl?.classList.remove('is-done');
+      typedEl.textContent = '';
+      let i = 0;
+
+      const step = () => {
+        if (i <= fullText.length) {
+          typedEl.textContent = fullText.slice(0, i);
+          i++;
+          timer = window.setTimeout(step, 44);
+        } else {
+          timer = window.setTimeout(() => cursorEl?.classList.add('is-done'), 900);
+        }
+      };
+      step();
+    };
+
+    if (!sessionStorage.getItem('noesis-intro-seen')) {
+      runTypewriter();
+      sessionStorage.setItem('noesis-intro-seen', '1');
+    } else {
+      typedEl.textContent = fullText;
+      cursorEl?.classList.add('is-done');
+    }
+
+    replayBtn && (replayBtn.onclick = runTypewriter);
+  }
+
+  document.addEventListener('astro:page-load', initHero);
+</script>

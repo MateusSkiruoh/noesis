@@ -1,0 +1,97 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAnalysisTime } from '../../utils/analysisTime';
+import { sortPostsByNumber } from '../../utils/postOrder';
+
+export async function getStaticPaths() {
+  const posts = sortPostsByNumber(await getCollection('posts'));
+
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content } = await render(post);
+
+const formattedDate = post.data.date.toLocaleDateString('pt-BR', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+});
+---
+
+<BaseLayout title={`${post.data.title} — NOESIS //`} description={post.data.summary}>
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+
+  <div class="editorial-shell">
+    <article class="article-wrap">
+      <a href="/" class="back-link">&larr; Voltar para registros</a>
+
+      <header class="article-header">
+        <div class="article-kicker">
+          <span style="color:var(--accent)">{post.data.category.join(' · ')}</span>
+          <span>{formattedDate}</span>
+          <span>Leitura: {getAnalysisTime(post.body)}</span>
+          <span>Status: {post.data.status}</span>
+        </div>
+
+        <h1 class="article-title">{post.data.title}</h1>
+        <p class="article-summary">{post.data.summary}</p>
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="article-nav" aria-label="Outros registros">
+          {prevPost ? (
+            <a href={`/posts/${prevPost.id}`}>
+              <span>&larr; Registro anterior</span>
+              <span>{prevPost.data.title}</span>
+            </a>
+          ) : <div />}
+
+          {nextPost && (
+            <a href={`/posts/${nextPost.id}`} style="text-align:right">
+              <span>Próximo registro &rarr;</span>
+              <span>{nextPost.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+  </div>
+
+  <script>
+    function initProgress() {
+      const bar = document.getElementById('reading-progress');
+      if (!bar) return;
+
+      const onScroll = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        const pct = max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) : 0;
+        bar.style.width = `${pct}%`;
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      document.addEventListener(
+        'astro:before-swap',
+        () => window.removeEventListener('scroll', onScroll),
+        { once: true }
+      );
+    }
+
+    document.addEventListener('astro:page-load', initProgress);
+  </script>
+</BaseLayout>

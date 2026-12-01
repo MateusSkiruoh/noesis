@@ -1,0 +1,125 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SageHero from '../components/SageHero.astro';
+import { getAnalysisTime } from '../utils/analysisTime';
+import { getPostNumber, sortPostsByNumber } from '../utils/postOrder';
+
+const posts = sortPostsByNumber(await getCollection('posts'));
+
+const categories = ['Todos', 'Estudos', 'Tech', 'Pensamentos'] as const;
+
+const initialGridClass =
+  posts.length === 1 ? 'posts-grid is-single' :
+  posts.length === 2 ? 'posts-grid is-pair' :
+  'posts-grid';
+
+const formatDate = (date: Date) =>
+  date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+---
+
+<BaseLayout>
+  <SageHero />
+
+  <section id="registros" class="container feed-section">
+    <div class="feed-header">
+      <div class="filter-tabs" role="tablist" aria-label="Filtrar registros">
+        {categories.map((cat) => (
+          <button
+            class={`filter-tab ${cat === 'Todos' ? 'is-active' : ''}`}
+            data-filter={cat}
+            role="tab"
+            aria-selected={cat === 'Todos' ? 'true' : 'false'}
+            type="button"
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <span id="post-counter" class="post-counter">
+        {posts.length} {posts.length === 1 ? 'registro disponível' : 'registros disponíveis'}
+      </span>
+    </div>
+
+    <div id="posts-grid" class={initialGridClass}>
+      {posts.map((post, idx) => (
+        <a
+          href={`/posts/${post.id}`}
+          class="post-card"
+          data-category={post.data.category.join('|')}
+          style={`--card-delay: ${Math.min(idx, 6) * 60}ms`}
+        >
+          <div class="card-meta mono">
+            <span class="card-category">
+              {getPostNumber(post.id) ?? String(idx + 1).padStart(2, '0')} / {post.data.category.join(' · ')}
+            </span>
+            <span>{formatDate(post.data.date)}</span>
+          </div>
+
+          <h2 class="card-title">{post.data.title}</h2>
+          <p class="card-summary">{post.data.summary}</p>
+
+          <div class="card-footer">
+            <div class="card-footer-left">
+              <span>Análise: {getAnalysisTime(post.body)}</span>
+              <span class="status-badge">
+                <span class="status-dot" data-status={post.data.status} aria-hidden="true"></span>
+                <span>{post.data.status}</span>
+              </span>
+            </div>
+            <span class="card-arrow">Ler →</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <div id="empty-state" class="empty-state" hidden>
+      Nenhum registro arquivado nesta categoria ainda.
+    </div>
+  </section>
+
+  <script>
+    function initFilters() {
+      const tabs = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+      const grid = document.getElementById('posts-grid');
+      const cards = document.querySelectorAll<HTMLElement>('.post-card');
+      const counter = document.getElementById('post-counter');
+      const emptyState = document.getElementById('empty-state');
+
+      if (!tabs.length || !grid) return;
+
+      const applyFilter = (category: string) => {
+        let visible = 0;
+
+        tabs.forEach((tab) => {
+          const active = tab.dataset.filter === category;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', String(active));
+        });
+
+        cards.forEach((card) => {
+          const postCategories = card.dataset.category?.split('|') || [];
+          const match = category === 'Todos' || postCategories.includes(category);
+          card.style.display = match ? 'flex' : 'none';
+          if (match) visible++;
+        });
+
+        grid.classList.toggle('is-single', visible === 1);
+        grid.classList.toggle('is-pair', visible === 2);
+
+        if (emptyState) emptyState.hidden = visible > 0;
+
+        if (counter) {
+          counter.textContent = `${visible} ${visible === 1 ? 'registro disponível' : 'registros disponíveis'}`;
+        }
+      };
+
+      tabs.forEach((tab) => {
+        tab.onclick = () => applyFilter(tab.dataset.filter || 'Todos');
+      });
+    }
+
+    document.addEventListener('astro:page-load', initFilters);
+  </script>
+</BaseLayout>
